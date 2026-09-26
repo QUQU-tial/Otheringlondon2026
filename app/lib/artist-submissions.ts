@@ -667,14 +667,14 @@ export async function saveArtistDraftRemote(
   return upsertArtistRemote(artist, ownerId, ownerEmail, "draft");
 }
 
-/** Artist-facing publish: lands in pending_review for admin approval. */
+/** Artist-facing publish: goes live immediately on the public directory. */
 export async function publishArtistRemote(
   artist: Artist,
   ownerId: string,
   ownerEmail?: string,
   timeoutMs = 12000
 ): Promise<{ ok: boolean; error?: string }> {
-  return upsertArtistRemote(artist, ownerId, ownerEmail, "pending_review", timeoutMs);
+  return upsertArtistRemote(artist, ownerId, ownerEmail, "published", timeoutMs);
 }
 
 /** Admin: set status (publish / reject / revert to draft). */

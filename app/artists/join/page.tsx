@@ -164,7 +164,7 @@ function LoginToPublishModal({
           Log in to publish
         </h2>
         <p className="mb-[24px] text-black/80" style={{ fontFamily: "var(--font-inter)", fontSize: "14px", lineHeight: "20px" }}>
-          Your form is saved. Sign in or create an account, then return here and click Submit for review.
+          Your form is saved. Sign in or create an account, then return here and click Publish.
         </p>
         <div className="flex flex-wrap gap-[12px]">
           <PrimaryButton type="button" onClick={onLogin}>
@@ -190,10 +190,10 @@ function PublishSuccessModal({
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal>
       <div className="w-full max-w-[420px] border border-black bg-white p-[24px]">
         <h2 className="mb-[16px] text-black" style={{ fontFamily: "var(--font-inter)", fontSize: "16px", fontWeight: 500 }}>
-          Submitted for review
+          Published
         </h2>
         <p className="mb-[24px] text-black/80" style={{ fontFamily: "var(--font-inter)", fontSize: "14px", lineHeight: "20px" }}>
-          Your artist profile was sent to the editors. After approval it will appear in the artists directory. You can keep editing and submit again anytime.
+          Your artist page is live in the artists directory. You can keep editing and click Publish again anytime to update it.
         </p>
         <div className="flex flex-wrap gap-[12px]">
           <PrimaryButton href={`/artists/${slug}`}>View your page</PrimaryButton>
@@ -392,14 +392,14 @@ export default function ArtistJoinPage() {
     try {
       const artist = formToArtist(form);
       if (!artist) return;
-      // Keep a local copy, then require cloud sync so admin can review.
-      saveSubmittedArtist(artist, activeUser.id, activeUser.email, "pending_review");
+      // Keep a local copy, then sync live to the public directory.
+      saveSubmittedArtist(artist, activeUser.id, activeUser.email, "published");
       persistDraft(form);
       const remote = await publishArtistRemote(artist, activeUser.id, activeUser.email);
       if (!remote.ok) {
         setActionError(
           remote.error ||
-            "Could not submit for review. Please try again — your draft is still saved on this device."
+            "Could not publish. Please try again — your draft is still saved on this device."
         );
         return;
       }
@@ -464,8 +464,8 @@ export default function ArtistJoinPage() {
           style={{ fontFamily: "var(--font-inter)" }}
         >
           {user
-            ? `Signed in as ${user.email || "artist"}. Save Draft anytime. When ready, click Submit for review — an editor will publish your page.`
-            : "Fill in your artist profile first. You will be asked to log in when you submit for review."}
+            ? `Signed in as ${user.email || "artist"}. Save Draft anytime. When ready, click Publish — your page goes live in the artists directory.`
+            : "Fill in your artist profile first. You will be asked to log in when you publish."}
         </p>
 
         <div className="mb-[24px] flex gap-[16px] border-b border-black">
@@ -643,7 +643,7 @@ export default function ArtistJoinPage() {
               </PrimaryButton>
             ) : (
               <PrimaryButton type="button" disabled={submitting || !canSubmit} onClick={() => void handleSubmit()}>
-                {submitting ? "Submitting…" : "Submit for review"}
+                {submitting ? "Publishing…" : "Publish"}
               </PrimaryButton>
             )}
           </div>
