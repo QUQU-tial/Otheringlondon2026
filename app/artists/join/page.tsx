@@ -33,8 +33,47 @@ const PREVIEW_ARTIST_HREF = "/artists/helen-cammock";
 
 const TAB_LABELS = ["Basic Info", "CV / Exhibitions", "Press / Talks / Works"] as const;
 
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_MB = 8;
+const MIN_PHOTO_PX = 1200;
+const MIN_WORK_PX = 1600;
+
+function readImageDimensions(file: File): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      resolve(null);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
+}
+
 const inputCls =
   "w-full rounded-[2px] border border-black/20 bg-white px-3 py-2 text-[15px] text-[#1C1C1C] placeholder:text-black/35 focus:border-black focus:outline-none";
+
+function UploadNotice({
+  message,
+  kind,
+}: {
+  message: { kind: "photo" | "work"; tone: "error" | "warning"; text: string } | null;
+  kind: "photo" | "work";
+}) {
+  if (!message || message.kind !== kind) return null;
+  return (
+    <p
+      className={`mb-2 text-[12px] leading-4 ${message.tone === "error" ? "text-red-700" : "text-amber-700"}`}
+      style={{ fontFamily: "var(--font-inter)" }}
+    >
+      {message.text}
+    </p>
+  );
+}
 
 function FormRow({
   label,
@@ -219,6 +258,11 @@ export default function ArtistJoinPage() {
   const [submitSuccessOpen, setSubmitSuccessOpen] = useState(false);
   const [submittedSlug, setSubmittedSlug] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [uploadMessage, setUploadMessage] = useState<{
+    kind: "photo" | "work";
+    tone: "error" | "warning";
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -354,19 +398,40 @@ export default function ArtistJoinPage() {
   const handleImageUpload = async (file: File | undefined, kind: "photo" | "work") => {
     if (!file) return;
     setActionError(null);
+    setUploadMessage(null);
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setUploadMessage({ kind, tone: "error", text: "Please upload a JPG, PNG or WebP image." });
+      return;
+    }
+    if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+      setUploadMessage({
+        kind,
+        tone: "error",
+        text: `This file is ${(file.size / 1024 / 1024).toFixed(1)}MB. The maximum is ${MAX_IMAGE_MB}MB per image.`,
+      });
+      return;
+    }
+    const minSide = kind === "photo" ? MIN_PHOTO_PX : MIN_WORK_PX;
+    const dims = await readImageDimensions(file);
+    const lowResWarning =
+      dims && Math.max(dims.width, dims.height) < minSide
+        ? `This image is only ${dims.width}×${dims.height}px and may look blurry. We recommend at least ${minSide}px on the longest side.`
+        : null;
     const result = await uploadImageToSupabaseDetailed(file, "images/artists", {
       allowDataUrlFallback: false,
     });
     if (!result.url || !isImageUrl(result.url)) {
-      setActionError(
-        result.error ||
-          "Image upload failed. Please try a smaller JPG/PNG (under 8MB), or ask the site admin to enable image storage."
-      );
+      setUploadMessage({
+        kind,
+        tone: "error",
+        text:
+          result.error ||
+          `Image upload failed. Please try a JPG/PNG under ${MAX_IMAGE_MB}MB, or ask the site admin to enable image storage.`,
+      });
       return;
     }
-    if (result.error) {
-      // Soft warning (e.g. fallback notice) — still keep the image if we have a URL.
-      setActionError(result.error);
+    if (lowResWarning || result.error) {
+      setUploadMessage({ kind, tone: "warning", text: (lowResWarning || result.error)! });
     }
     setForm((p) => {
       if (kind === "photo") return { ...p, photo: result.url };
@@ -523,13 +588,16 @@ export default function ArtistJoinPage() {
               <FormRow label="Photo">
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={ACCEPTED_IMAGE_TYPES.join(",")}
                   className="mb-2 text-[14px]"
                   onChange={(e) => void handleImageUpload(e.target.files?.[0], "photo")}
                 />
                 <p className="mb-2 text-[12px] leading-4 text-black/70" style={{ fontFamily: "var(--font-inter)" }}>
-                  Optional. Portrait or studio image.
+                  Optional. Portrait or studio image. JPG, PNG or WebP, max {MAX_IMAGE_MB}MB, at least{" "}
+                  {MIN_PHOTO_PX}px on the longest side. Please use the original photo, not a screenshot or an image
+                  saved from social media.
                 </p>
+                <UploadNotice message={uploadMessage} kind="photo" />
                 {form.photo && isImageUrl(form.photo) ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={form.photo} alt="" className="h-[180px] w-full object-cover" />
@@ -584,14 +652,16 @@ export default function ArtistJoinPage() {
               <FormRow label="Works">
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={ACCEPTED_IMAGE_TYPES.join(",")}
                   className="mb-2 text-[14px]"
                   disabled={form.works.length >= 5}
                   onChange={(e) => void handleImageUpload(e.target.files?.[0], "work")}
                 />
                 <p className="mb-2 text-[12px] leading-4 text-black/70" style={{ fontFamily: "var(--font-inter)" }}>
-                  Optional. Up to 5 exhibition or artwork images.
+                  Optional. Up to 5 exhibition or artwork images. JPG, PNG or WebP, max {MAX_IMAGE_MB}MB each, at
+                  least {MIN_WORK_PX}px on the longest side.
                 </p>
+                <UploadNotice message={uploadMessage} kind="work" />
                 <div className="flex flex-wrap gap-[12px]">
                   {form.works.map((work, i) =>
                     isImageUrl(work.src) ? (
