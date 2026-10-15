@@ -365,10 +365,11 @@ export default function ArtistsPage() {
   const selectedIndex = selectedSlug
     ? stacked.findIndex((artist) => artist.slug === selectedSlug)
     : -1;
-  const resolvedSelectedIndex = selectedIndex >= 0 ? selectedIndex : null;
+  const resolvedSelectedIndex = selectedIndex >= 0 ? selectedIndex : stacked.length > 0 ? 0 : null;
+  const expandedSlug = resolvedSelectedIndex !== null ? stacked[resolvedSelectedIndex]?.slug : null;
 
   const handleSelect = (slug: string) => {
-    setSelectedSlug((current) => (current === slug ? null : slug));
+    setSelectedSlug(slug);
     const narrow =
       typeof window !== "undefined" && window.matchMedia("(max-width: 859px)").matches;
     if (narrow) {
@@ -434,7 +435,7 @@ export default function ArtistsPage() {
                           <Link
                             href={`/artists/${artist.slug}`}
                             className={`capitalize underline hover:no-underline min-[860px]:hidden ${
-                              selectedSlug === artist.slug ? "text-red-600" : "text-white"
+                              expandedSlug === artist.slug ? "text-red-600" : "text-white"
                             }`}
                             style={nameStyle}
                           >
@@ -444,7 +445,7 @@ export default function ArtistsPage() {
                             type="button"
                             onClick={() => handleSelect(artist.slug)}
                             className={`hidden text-left capitalize underline hover:no-underline min-[860px]:inline ${
-                              selectedSlug === artist.slug ? "text-red-600" : "text-black"
+                              expandedSlug === artist.slug ? "text-red-600" : "text-black"
                             }`}
                             style={nameStyle}
                           >

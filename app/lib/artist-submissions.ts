@@ -945,7 +945,8 @@ export async function loadRemotePublishedArtists(): Promise<StoredArtist[]> {
     const { data, error } = await client
       .from("artists")
       .select("*")
-      .eq("status", "published");
+      .eq("status", "published")
+      .order("created_at", { ascending: true });
     if (error || !data) {
       if (error) console.warn("[artists] remote load skipped:", error.message);
       return [];
