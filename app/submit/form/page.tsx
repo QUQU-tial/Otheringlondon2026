@@ -167,7 +167,7 @@ export default function SubmitFormPage() {
           const published = list
             .filter((s) => s.status === "published")
             .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-          const row = draft ?? pending ?? published ?? null;
+          const selectedId = new URLSearchParams(window.location.search).get("submissionId"); const row = (selectedId ? list.find((item) => item.id === selectedId) : null) ?? draft ?? pending ?? published ?? null;
 
           if (row) {
             recordIdRef.current = row.id;
