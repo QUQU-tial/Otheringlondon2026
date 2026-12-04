@@ -23,22 +23,17 @@ function AuthCallbackInner() {
       }
 
       try {
-        const code = searchParams.get("code");
-        if (code) {
-          const { error } = await client.auth.exchangeCodeForSession(code);
-          if (error) {
-            setMessage(error.message || "Could not complete sign-in.");
-            return;
-          }
-        } else {
-          // Allow detectSessionInUrl / hash tokens a moment to settle
-          await new Promise((resolve) => setTimeout(resolve, 250));
-        }
-
+        // getSession waits for Supabase's automatic detectSessionInUrl PKCE exchange.
+        // Do not exchange the callback code manually; it is a one-time verifier flow.
         const {
           data: { session },
+          error,
         } = await client.auth.getSession();
 
+        if (error) {
+          setMessage(error.message || "Could not complete sign-in.");
+          return;
+        }
         if (!session?.user) {
           setMessage("No session found. Please try again from Login.");
           return;
