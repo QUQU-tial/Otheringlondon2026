@@ -31,7 +31,7 @@ export default function SubmitTransitionPage() {
           </div>
 
           <Spacer size={80} />
-          <CTAButton href="/submit/form">Continue</CTAButton>
+          <CTAButton href="/submit/bookmarks">Continue</CTAButton>
         </div>
       </PageWrapper>
     </SubmitShell>

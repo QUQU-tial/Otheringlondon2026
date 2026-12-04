@@ -19,6 +19,31 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/** Canonical production origin. Keep in sync with Vercel + Supabase Site URL. */
+export const PRODUCTION_SITE_URL = "https://www.otheringfestival.com";
+
+/**
+ * OAuth / magic-link return URL. Production always uses the live domain so
+ * Google cannot bounce users to the dashboard Site URL (often localhost:3000).
+ */
+export function getAuthCallbackUrl(): string {
+  if (typeof window === "undefined") {
+    return `${PRODUCTION_SITE_URL}/auth/callback`;
+  }
+  const origin = window.location.origin;
+  const isLocal =
+    origin.includes("localhost") ||
+    origin.includes("127.0.0.1") ||
+    origin.startsWith("http://192.168.") ||
+    origin.startsWith("http://10.");
+  if (isLocal) {
+    return `${origin}/auth/callback`;
+  }
+  return `${PRODUCTION_SITE_URL}/auth/callback`;
+}
+
+
+
 export interface User {
   id: string;
   email?: string;
@@ -76,15 +101,16 @@ export const signUp = async (email: string, password: string): Promise<AuthResul
   const normalizedEmail = normalizeEmail(email);
 
   try {
-    const { data, error } = await client.auth.signUp({
+        const { data, error } = await client.auth.signUp({
       email: normalizedEmail,
       password,
+      options: { emailRedirectTo: getAuthCallbackUrl() },
     });
     if (error) {
       return { user: null, error };
     }
-
-    if (!data.user) {
+    
+        if (!data.user) {
       return { user: null, error: new Error("No user returned") };
     }
 
@@ -96,7 +122,7 @@ export const signUp = async (email: string, password: string): Promise<AuthResul
       };
     }
 
-    // Prefer an active session. If confirm-email is on, session is null.
+// Prefer an active session. If confirm-email is on, session is null.
     if (data.session) {
       await ensureProfileFor(data.user.id);
       return {
@@ -203,9 +229,8 @@ export const signInWithGoogle = async (
     if (typeof window !== "undefined") {
       sessionStorage.setItem("returnTo", safeReturn);
     }
-    // Keep redirect URL path-only so it matches Supabase allow-list exactly.
-    const redirectTo =
-      typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined;
+    // Always send production callbacks to the canonical domain.
+    const redirectTo = getAuthCallbackUrl();
 
     const { error } = await client.auth.signInWithOAuth({
       provider: "google",

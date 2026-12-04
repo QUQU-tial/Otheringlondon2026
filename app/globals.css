@@ -415,3 +415,18 @@ html {
     animation: none;
   }
 }
+
+
+/* Shared typography for the horizontal site menu across pages */
+.panel-column-header nav a,
+.panel-column-header nav button,
+header[aria-label="Site links"] > a,
+header[aria-label="Site links"] nav a,
+header[aria-label="Site links"] nav button {
+  font-family: var(--font-inter) !important;
+  font-size: clamp(16px, 1.25vw, 18px) !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+}

@@ -129,7 +129,7 @@ function LoginForm() {
           <BodyText as="div">
             This space is for:
             <ul className="mt-4 list-none space-y-2">
-              <li>— artists</li>
+              <li><a href="/artists/join" className="underline underline-offset-4 hover:opacity-70">— artists</a></li>
               <li>— organisers</li>
               <li>— partners</li>
             </ul>
