@@ -5,17 +5,11 @@ import Link from "next/link";
 import { SITE_LOGO_HEIGHT } from "../lib/activity-areas";
 
 const navStyle: CSSProperties = {
-  fontFamily: "var(--font-source-sans-3)",
-  fontSize: "clamp(16px, 1.39vw, 20px)",
+  fontFamily: "var(--font-inter)",
+  fontSize: "clamp(16px, 1.25vw, 18px)",
   fontWeight: 500,
-  lineHeight: "clamp(24px, 2.08vw, 30px)",
-};
-
-const mutedNavStyle: CSSProperties = {
-  fontFamily: "var(--font-source-sans-3)",
-  fontSize: "clamp(16px, 1.39vw, 20px)",
-  fontWeight: 400,
-  lineHeight: "clamp(24px, 2.08vw, 30px)",
+  lineHeight: 1.5,
+  letterSpacing: "-0.01em",
 };
 
 type WhiteSiteHeaderProps = {
@@ -43,15 +37,15 @@ export function WhiteSiteHeader({ current }: WhiteSiteHeaderProps) {
       <nav className="flex items-center gap-[24px]">
         <Link
           href="/submit"
-          className="capitalize text-white transition-opacity hover:opacity-70"
+          className="text-white transition-opacity hover:opacity-70"
           style={navStyle}
         >
-          Become a Partner
+          Become a partner
         </Link>
         {current !== "artists" ? (
           <Link
             href="/artists"
-            className="capitalize text-white transition-opacity hover:opacity-70"
+            className="text-white transition-opacity hover:opacity-70"
             style={navStyle}
           >
             Artists
@@ -59,8 +53,8 @@ export function WhiteSiteHeader({ current }: WhiteSiteHeaderProps) {
         ) : null}
         <Link
           href="/"
-          className="capitalize text-[#9A9A9A] transition-opacity hover:opacity-70"
-          style={mutedNavStyle}
+          className="text-[#9A9A9A] transition-opacity hover:opacity-70"
+          style={navStyle}
         >
           Back to workspace
         </Link>
