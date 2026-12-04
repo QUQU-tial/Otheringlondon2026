@@ -20,7 +20,7 @@ export function normalizeEmail(email: string): string {
 }
 
 /** Canonical production origin. Keep in sync with Vercel + Supabase Site URL. */
-export const PRODUCTION_SITE_URL = "https://otheringfestival.com";
+export const PRODUCTION_SITE_URL = "https://www.otheringfestival.com";
 
 /**
  * OAuth / magic-link return URL. Production always uses the live domain so
