@@ -229,9 +229,9 @@ export default function ArtistJoinPage() {
         setUser(current);
         setAuthReady(true);
         let nextForm = current ? loadJoinFormForUser(current.id) : loadJoinFormForGuest();
-        if (current && !formHasContent(nextForm)) {
+        if (current && !formHasContent(nextForm)) { const guestDraft = loadJoinFormForGuest(); if (formHasContent(guestDraft)) { nextForm = guestDraft; saveArtistJoinDraft(guestDraft, current.id); }
           const remote = await loadRemoteArtistForUser(current.id);
-          if (remote) nextForm = artistToJoinForm(remote, true);
+          if (remote && !formHasContent(nextForm)) nextForm = artistToJoinForm(remote, true);
         }
         if (cancelled) return;
         setForm(nextForm);
@@ -255,9 +255,9 @@ export default function ArtistJoinPage() {
       if (next) {
         void (async () => {
           let nextForm = loadJoinFormForUser(next.id);
-          if (!formHasContent(nextForm)) {
+          if (!formHasContent(nextForm)) { const guestDraft = loadJoinFormForGuest(); if (formHasContent(guestDraft)) { nextForm = guestDraft; saveArtistJoinDraft(guestDraft, next.id); }
             const remote = await loadRemoteArtistForUser(next.id);
-            if (remote) nextForm = artistToJoinForm(remote, true);
+            if (remote && !formHasContent(nextForm)) nextForm = artistToJoinForm(remote, true);
           }
           if (!cancelled) {
             setForm(nextForm);
