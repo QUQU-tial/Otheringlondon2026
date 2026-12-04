@@ -97,7 +97,7 @@ export default function SubmitBookmarksPage() {
                 </li>
               ))}
             </ul>
-            <Link href="/submit/form?new=1" className="mt-8 inline-flex border border-black px-5 py-3 text-[13px] font-medium uppercase tracking-wide text-black hover:bg-black hover:text-white" style={{ fontFamily: "var(--font-inter)" }}>Start a new project</Link>
+
           </>
         )}
       </main>
