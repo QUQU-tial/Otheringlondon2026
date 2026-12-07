@@ -464,3 +464,13 @@ header[aria-label="Site links"] nav button,
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 10;
 }
+
+
+/* Keep expanded artist preview biographies to ten readable lines. */
+.artist-peek-bio,
+.artist-page-peek.is-expanded .artist-peek-copy p:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 10;
+}
