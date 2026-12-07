@@ -6,20 +6,15 @@ import { SITE_LOGO_HEIGHT } from "../lib/activity-areas";
 
 const navStyle: CSSProperties = {
   fontFamily: "var(--font-inter)",
-  fontSize: "clamp(16px, 1.25vw, 18px)",
   fontWeight: 500,
   lineHeight: 1.5,
   letterSpacing: "-0.01em",
 };
 
-type WhiteSiteHeaderProps = {
-  current?: "artists";
-};
-
-export function WhiteSiteHeader({ current }: WhiteSiteHeaderProps) {
+export function WhiteSiteHeader() {
   return (
     <header
-      className="panel-column-header sticky top-0 z-20 flex shrink-0 items-center justify-between border-b border-white/15 bg-black px-[36px]"
+      className="site-topbar panel-column-header sticky top-0 z-20 flex shrink-0 items-center justify-between gap-3 border-b border-white/15 bg-black"
       style={{ fontFamily: "var(--font-inter)" }}
     >
       <Link
@@ -34,29 +29,22 @@ export function WhiteSiteHeader({ current }: WhiteSiteHeaderProps) {
           style={{ height: SITE_LOGO_HEIGHT }}
         />
       </Link>
-      <nav className="flex items-center gap-[24px]">
+      <nav className="flex shrink-0 items-center gap-3 min-[640px]:gap-[24px]">
         <Link
           href="/submit"
-          className="text-white transition-opacity hover:opacity-70"
+          className="whitespace-nowrap text-[12px] text-white transition-opacity hover:opacity-70 min-[640px]:text-[16px]"
           style={navStyle}
         >
-          Become a partner
+          <span className="min-[640px]:hidden">Partner</span>
+          <span className="hidden min-[640px]:inline">Become a partner</span>
         </Link>
-        {current !== "artists" ? (
-          <Link
-            href="/artists"
-            className="text-white transition-opacity hover:opacity-70"
-            style={navStyle}
-          >
-            Artists
-          </Link>
-        ) : null}
         <Link
           href="/"
-          className="text-[#9A9A9A] transition-opacity hover:opacity-70"
+          className="whitespace-nowrap text-[12px] text-[#9A9A9A] transition-opacity hover:opacity-70 min-[640px]:text-[16px]"
           style={navStyle}
         >
-          Back to workspace
+          <span className="min-[640px]:hidden">Home</span>
+          <span className="hidden min-[640px]:inline">Back to workspace</span>
         </Link>
       </nav>
     </header>
