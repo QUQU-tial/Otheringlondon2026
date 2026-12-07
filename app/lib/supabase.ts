@@ -4,6 +4,66 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 let supabaseClient: SupabaseClient | null = null;
+const PKCE_VERIFIER_SUFFIX = "-code-verifier";
+const PKCE_COOKIE_MAX_AGE_SECONDS = 15 * 60;
+
+function isFestivalHost(): boolean {
+  const hostname = window.location.hostname;
+  return hostname === "otheringfestival.com" || hostname.endsWith(".otheringfestival.com");
+}
+
+function readPkceCookie(key: string): string | null {
+  const prefix = encodeURIComponent(key) + "=";
+  const entry = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+  if (!entry) return null;
+  try {
+    return decodeURIComponent(entry.slice(prefix.length));
+  } catch {
+    return null;
+  }
+}
+
+function writePkceCookie(key: string, value: string, maxAge: number): void {
+  const domain = isFestivalHost() ? "; Domain=.otheringfestival.com" : "";
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = encodeURIComponent(key) + "=" + encodeURIComponent(value) + "; Max-Age=" + maxAge + "; Path=/; SameSite=Lax" + domain + secure;
+}
+
+const authStorage = {
+  getItem(key: string): string | null {
+    if (key.endsWith(PKCE_VERIFIER_SUFFIX)) {
+      const cookieValue = readPkceCookie(key);
+      if (cookieValue) return cookieValue;
+    }
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem(key: string, value: string): void {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // The verifier cookie remains available if localStorage is blocked.
+    }
+    if (key.endsWith(PKCE_VERIFIER_SUFFIX)) {
+      writePkceCookie(key, value, PKCE_COOKIE_MAX_AGE_SECONDS);
+    }
+  },
+  removeItem(key: string): void {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // Continue so the shared verifier cookie can be removed.
+    }
+    if (key.endsWith(PKCE_VERIFIER_SUFFIX)) {
+      writePkceCookie(key, "", 0);
+    }
+  },
+};
+
+
 
 export const getSupabaseClient = (): SupabaseClient | null => {
   if (typeof window === "undefined") return null;
@@ -23,6 +83,7 @@ export const getSupabaseClient = (): SupabaseClient | null => {
           autoRefreshToken: true,
           detectSessionInUrl: true,
           flowType: "pkce",
+                    storage: authStorage,
         },
       });
     } catch (error) {
