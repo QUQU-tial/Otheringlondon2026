@@ -9,9 +9,7 @@ const navStyle: CSSProperties = {
   fontWeight: 500,
   lineHeight: 1.5,
   letterSpacing: "-0.01em",
-};
-
-export function WhiteSiteHeader() {
+};export function WhiteSiteHeader(_props: { current?: "artists" }) {
   return (
     <header
       className="site-topbar panel-column-header sticky top-0 z-20 flex shrink-0 items-center justify-between gap-3 border-b border-white/15 bg-black"
