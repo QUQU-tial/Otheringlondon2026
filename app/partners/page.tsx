@@ -34,6 +34,7 @@ function PartnersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [activitiesLoading, setActivitiesLoading] = useState(true);
   const [markers, setMarkers] = useState<MapMarker[]>([]);
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
   const [selectedDateIndex, setSelectedDateIndex] = useState<number>(0);
@@ -70,6 +71,7 @@ function PartnersPage() {
       });
 
       setMarkers(generatedMarkers);
+      setActivitiesLoading(false);
 
       const activityId = searchParams.get("activityId");
       if (activityId && loadedActivities.length > 0) {
@@ -176,7 +178,9 @@ function PartnersPage() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto scrollbar-hide px-[36px] pb-6">
-            {filteredActivities.length === 0 ? (
+            {activitiesLoading ? (
+              <p className="text-[10px] tracking-[0.08em] text-[#9A9A9A]" style={{ fontFamily: "var(--font-inter)" }}>Loading activities…</p>
+            ) : filteredActivities.length === 0 ? (
               <p
                 className="text-[10px] tracking-[0.08em] text-[#9A9A9A]"
                 style={{ fontFamily: "var(--font-inter)" }}
@@ -221,7 +225,7 @@ function PartnersPage() {
         </aside>
 
         {/* Map */}
-        <div className="relative min-h-[280px] flex-1 bg-gray-100">
+        <div className="relative h-[190px] min-h-[190px] flex-1 bg-gray-100 min-[860px]:h-auto min-[860px]:min-h-0">
           <div className="absolute inset-0">
             <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-gray-200 to-gray-300">
               <div
