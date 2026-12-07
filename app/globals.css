@@ -430,3 +430,37 @@ header[aria-label="Site links"] nav button {
   letter-spacing: -0.01em !important;
   text-transform: none !important;
 }
+
+
+/* Shared type and spacing for site navigation headers. */
+.panel-column-header nav a,
+.panel-column-header nav button,
+header[aria-label="Site links"] > a,
+header[aria-label="Site links"] nav a,
+header[aria-label="Site links"] nav button,
+.site-topbar > a,
+.site-topbar nav a,
+.site-topbar nav button {
+  font-family: var(--font-inter) !important;
+  font-size: clamp(12px, 1.25vw, 18px) !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+}
+
+.panel-column-header nav a,
+.panel-column-header nav button,
+header[aria-label="Site links"] nav a,
+header[aria-label="Site links"] nav button,
+.site-topbar nav a,
+.site-topbar nav button {
+  white-space: nowrap;
+}
+
+.artist-peek-bio {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 10;
+}
