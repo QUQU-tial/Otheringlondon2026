@@ -18,6 +18,13 @@ import { WhiteSiteHeader } from "../components/WhiteSiteHeader";
 
 const AREA_FILTERS = ["All Areas", ...ACTIVITY_AREAS] as const;
 
+const AREA_ANCHORS: Record<string, { x: number; y: number }> = {
+  "NORTH LONDON": { x: 50, y: 18 },
+  "EAST LONDON": { x: 78, y: 48 },
+  "SOUTH LONDON": { x: 50, y: 78 },
+  "WEST LONDON": { x: 22, y: 48 },
+};
+
 interface MapMarker {
   id: string;
   activity: Activity;
@@ -55,12 +62,12 @@ function PartnersPage() {
       const loadedActivities = await getActivities();
       setActivities(loadedActivities);
 
-      const generatedMarkers: MapMarker[] = loadedActivities.map((activity, index) => {
-        const cols = Math.ceil(Math.sqrt(loadedActivities.length)) || 1;
-        const row = Math.floor(index / cols);
-        const col = index % cols;
-        const x = 20 + col * (60 / cols) + Math.random() * 5;
-        const y = 20 + row * (60 / cols) + Math.random() * 5;
+      const generatedMarkers: MapMarker[] = loadedActivities.map((activity) => {
+        const areaKey = (activity.activity_area || "").toUpperCase();
+        const anchor = AREA_ANCHORS[areaKey];
+        const seed = activity.id.split("").reduce((total, character) => total + character.charCodeAt(0), 0);
+        const x = anchor ? anchor.x + (seed % 13) - 6 : 50 + (seed % 25) - 12;
+        const y = anchor ? anchor.y + (Math.floor(seed / 13) % 13) - 6 : 50 + (Math.floor(seed / 7) % 25) - 12;
 
         return {
           id: activity.id,
@@ -238,6 +245,18 @@ function PartnersPage() {
                   backgroundSize: "40px 40px",
                 }}
               />
+
+              <div className="pointer-events-none absolute inset-0">
+                {Object.entries(AREA_ANCHORS).map(([area, position]) => (
+                  <span
+                    key={area}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 text-[9px] font-medium tracking-[0.12em] text-black/45"
+                    style={{ left: `${position.x}%`, top: `${position.y}%` }}
+                  >
+                    {area.replace(" LONDON", "")}
+                  </span>
+                ))}
+              </div>
 
               {markers
                 .filter((m) => activityMatchesArea(m.activity, areaFilter))
