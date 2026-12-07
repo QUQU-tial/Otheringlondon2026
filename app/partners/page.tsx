@@ -273,7 +273,7 @@ function PartnersPage() {
                   );
                 })}
 
-              {markers.filter((m) => activityMatchesArea(m.activity, areaFilter)).length === 0 && (
+              {!activitiesLoading && markers.filter((m) => activityMatchesArea(m.activity, areaFilter)).length === 0 && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <p
                     className="px-[36px] text-center text-black/50"
