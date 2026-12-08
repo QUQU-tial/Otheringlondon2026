@@ -258,6 +258,7 @@ export default function ArtistJoinPage() {
   const [submitSuccessOpen, setSubmitSuccessOpen] = useState(false);
   const [submittedSlug, setSubmittedSlug] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadMessage, setUploadMessage] = useState<{
     kind: "photo" | "work";
     tone: "error" | "warning";
@@ -395,8 +396,8 @@ export default function ArtistJoinPage() {
     }
   };
 
-  const handleImageUpload = async (file: File | undefined, kind: "photo" | "work") => {
-    if (!file) return;
+  const handleImageUpload = async (file: File | undefined, kind: "photo" | "work", workIndex?: number) => {
+    if (!file || uploadingImage || submitting) return;
     setActionError(null);
     setUploadMessage(null);
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
@@ -411,37 +412,49 @@ export default function ArtistJoinPage() {
       });
       return;
     }
-    const minSide = kind === "photo" ? MIN_PHOTO_PX : MIN_WORK_PX;
-    const dims = await readImageDimensions(file);
-    const lowResWarning =
-      dims && Math.max(dims.width, dims.height) < minSide
-        ? `This image is only ${dims.width}×${dims.height}px and may look blurry. We recommend at least ${minSide}px on the longest side.`
-        : null;
-    const result = await uploadImageToSupabaseDetailed(file, "images/artists", {
-      allowDataUrlFallback: false,
-    });
-    if (!result.url || !isImageUrl(result.url)) {
-      setUploadMessage({
-        kind,
-        tone: "error",
-        text:
-          result.error ||
-          `Image upload failed. Please try a JPG/PNG under ${MAX_IMAGE_MB}MB, or ask the site admin to enable image storage.`,
+    setUploadingImage(true);
+    try {
+      const minSide = kind === "photo" ? MIN_PHOTO_PX : MIN_WORK_PX;
+      const dims = await readImageDimensions(file);
+      const lowResWarning =
+        dims && Math.max(dims.width, dims.height) < minSide
+          ? `This image is only ${dims.width}×${dims.height}px and may look blurry. We recommend at least ${minSide}px on the longest side.`
+          : null;
+      const result = await uploadImageToSupabaseDetailed(file, "images/artists", {
+        allowDataUrlFallback: false,
       });
-      return;
+      if (!result.url || !isImageUrl(result.url)) {
+        setUploadMessage({
+          kind,
+          tone: "error",
+          text:
+            result.error ||
+            `Image upload failed. Please try a JPG/PNG under ${MAX_IMAGE_MB}MB, or ask the site admin to enable image storage.`,
+        });
+        return;
+      }
+      if (lowResWarning || result.error) {
+        setUploadMessage({ kind, tone: "warning", text: (lowResWarning || result.error)! });
+      }
+      setForm((p) => {
+        if (kind === "photo") return { ...p, photo: result.url };
+        if (workIndex !== undefined) {
+          return { ...p, works: p.works.map((work, index) =>
+            index === workIndex ? { ...work, src: result.url! } : work
+          ) };
+        }
+        if (p.works.length >= 5) return p;
+        return { ...p, works: [...p.works, { src: result.url!, alt: p.name || "Work" }] };
+      });
+    } catch {
+      setUploadMessage({ kind, tone: "error", text: "Image upload failed. Please try again." });
+    } finally {
+      setUploadingImage(false);
     }
-    if (lowResWarning || result.error) {
-      setUploadMessage({ kind, tone: "warning", text: (lowResWarning || result.error)! });
-    }
-    setForm((p) => {
-      if (kind === "photo") return { ...p, photo: result.url };
-      if (p.works.length >= 5) return p;
-      return { ...p, works: [...p.works, { src: result.url!, alt: p.name || "Work" }] };
-    });
   };
 
   const handleSubmit = async () => {
-    if (!isArtistJoinValid(form)) return;
+    if (uploadingImage || !isArtistJoinValid(form)) return;
     let activeUser = user;
     if (!activeUser) {
       activeUser = await getCurrentUser();
@@ -529,7 +542,7 @@ export default function ArtistJoinPage() {
           style={{ fontFamily: "var(--font-inter)" }}
         >
           {user
-            ? `Signed in as ${user.email || "artist"}. Save Draft anytime. When ready, click Publish — your page goes live in the artists directory.`
+            ? `Signed in as ${user.email || "artist"}. Edit your profile here anytime. Click Publish to apply your changes to the public directory.`
             : "Fill in your artist profile first. You will be asked to log in when you publish."}
         </p>
 
@@ -590,7 +603,12 @@ export default function ArtistJoinPage() {
                   type="file"
                   accept={ACCEPTED_IMAGE_TYPES.join(",")}
                   className="mb-2 text-[14px]"
-                  onChange={(e) => void handleImageUpload(e.target.files?.[0], "photo")}
+                  aria-label={form.photo ? "Replace profile photo" : "Upload profile photo"}
+                  disabled={uploadingImage || submitting}
+                  onChange={(e) => {
+                    void handleImageUpload(e.target.files?.[0], "photo");
+                    e.currentTarget.value = "";
+                  }}
                 />
                 <p className="mb-2 text-[12px] leading-4 text-black/70" style={{ fontFamily: "var(--font-inter)" }}>
                   Optional. Portrait or studio image. JPG, PNG or WebP, max {MAX_IMAGE_MB}MB, at least{" "}
@@ -654,8 +672,12 @@ export default function ArtistJoinPage() {
                   type="file"
                   accept={ACCEPTED_IMAGE_TYPES.join(",")}
                   className="mb-2 text-[14px]"
-                  disabled={form.works.length >= 5}
-                  onChange={(e) => void handleImageUpload(e.target.files?.[0], "work")}
+                  aria-label="Add artwork image"
+                  disabled={form.works.length >= 5 || uploadingImage || submitting}
+                  onChange={(e) => {
+                    void handleImageUpload(e.target.files?.[0], "work");
+                    e.currentTarget.value = "";
+                  }}
                 />
                 <p className="mb-2 text-[12px] leading-4 text-black/70" style={{ fontFamily: "var(--font-inter)" }}>
                   Optional. Up to 5 exhibition or artwork images. JPG, PNG or WebP, max {MAX_IMAGE_MB}MB each, at
@@ -663,12 +685,40 @@ export default function ArtistJoinPage() {
                 </p>
                 <UploadNotice message={uploadMessage} kind="work" />
                 <div className="flex flex-wrap gap-[12px]">
-                  {form.works.map((work, i) =>
-                    isImageUrl(work.src) ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={`${work.src}-${i}`} src={work.src} alt="" className="h-[88px] w-[88px] object-cover" />
-                    ) : null
-                  )}
+                  {form.works.map((work, i) => (
+                    <div key={i} className="flex w-[110px] flex-col gap-2">
+                      {isImageUrl(work.src) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={work.src} alt={work.alt || `Artwork ${i + 1}`} className="h-[88px] w-[88px] object-cover" />
+                      ) : <span>Artwork {i + 1}</span>}
+                      <label className="cursor-pointer text-sm underline has-[:disabled]:opacity-50">
+                        Replace
+                        <input
+                          type="file"
+                          className="sr-only"
+                          aria-label={`Replace artwork ${i + 1}`}
+                          accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                          disabled={uploadingImage || submitting}
+                          onChange={(e) => {
+                            void handleImageUpload(e.target.files?.[0], "work", i);
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="self-start text-sm underline disabled:opacity-50"
+                        aria-label={`Remove artwork ${i + 1}`}
+                        disabled={uploadingImage || submitting}
+                        onClick={() => setForm((p) => ({
+                          ...p,
+                          works: p.works.filter((_, index) => index !== i),
+                        }))}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </FormRow>
               <FormRow label="Terms" required>
@@ -712,11 +762,12 @@ export default function ArtistJoinPage() {
                 Next
               </PrimaryButton>
             ) : (
-              <PrimaryButton type="button" disabled={submitting || !canSubmit} onClick={() => void handleSubmit()}>
+              <PrimaryButton type="button" disabled={submitting || uploadingImage || !canSubmit} onClick={() => void handleSubmit()}>
                 {submitting ? "Publishing…" : "Publish"}
               </PrimaryButton>
             )}
           </div>
+          {uploadingImage ? <p role="status">Uploading image…</p> : null}
           {actionError ? (
             <p className="mt-[16px] text-[14px] text-red-700" style={{ fontFamily: "var(--font-inter)" }}>
               {actionError}
