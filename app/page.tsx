@@ -683,15 +683,15 @@ const handleMenuClose = () => {
 
                 {/* Primary Image */}
                 {selectedActivity.primary_image && (selectedActivity.primary_image.startsWith('http') || selectedActivity.primary_image.startsWith('data:image')) ? (
-                  <div className="reveal-image w-full">
+                  <div className="reveal-image aspect-video w-full overflow-hidden">
                     <img 
                       src={selectedActivity.primary_image} 
                       alt="Primary image" 
-                      className="w-full h-[388px] object-cover"
+                      className="block h-full w-full object-cover"
                     />
                   </div>
                 ) : (
-                  <div className="reveal-image flex h-[388px] w-full items-center justify-center bg-gray-300">
+                  <div className="reveal-image flex aspect-video w-full items-center justify-center bg-gray-300">
                     <span className="text-[14px] leading-[20px] text-gray-600" style={{ fontFamily: "var(--font-inter)" }}>
                       Image not available – please re-upload
                     </span>
