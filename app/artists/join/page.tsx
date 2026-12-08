@@ -599,17 +599,34 @@ export default function ArtistJoinPage() {
                 />
               </FormRow>
               <FormRow label="Photo">
-                <input
-                  type="file"
-                  accept={ACCEPTED_IMAGE_TYPES.join(",")}
-                  className="mb-2 text-[14px]"
-                  aria-label={form.photo ? "Replace profile photo" : "Upload profile photo"}
-                  disabled={uploadingImage || submitting}
-                  onChange={(e) => {
-                    void handleImageUpload(e.target.files?.[0], "photo");
-                    e.currentTarget.value = "";
-                  }}
-                />
+                <div className="mb-2 flex items-center gap-4">
+                  <label className="cursor-pointer text-sm underline focus-within:outline has-[:disabled]:opacity-50">
+                    {form.photo ? "Replace photo" : "Upload photo"}
+                    <input
+                      type="file"
+                      accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                      className="sr-only"
+                      disabled={uploadingImage || submitting}
+                      onChange={(e) => {
+                        void handleImageUpload(e.target.files?.[0], "photo");
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
+                  {form.photo ? (
+                    <button
+                      type="button"
+                      className="text-sm underline disabled:opacity-50"
+                      disabled={uploadingImage || submitting}
+                      onClick={() => {
+                        setForm((previous) => ({ ...previous, photo: null }));
+                        setUploadMessage(null);
+                      }}
+                    >
+                      Remove photo
+                    </button>
+                  ) : null}
+                </div>
                 <p className="mb-2 text-[12px] leading-4 text-black/70" style={{ fontFamily: "var(--font-inter)" }}>
                   Optional. Portrait or studio image. JPG, PNG or WebP, max {MAX_IMAGE_MB}MB, at least{" "}
                   {MIN_PHOTO_PX}px on the longest side. Please use the original photo, not a screenshot or an image
@@ -618,7 +635,7 @@ export default function ArtistJoinPage() {
                 <UploadNotice message={uploadMessage} kind="photo" />
                 {form.photo && isImageUrl(form.photo) ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={form.photo} alt="" className="h-[180px] w-full object-cover" />
+                  <img src={form.photo} alt="Profile photo preview" className="block aspect-video w-full bg-neutral-100 object-contain" />
                 ) : null}
               </FormRow>
               <FormRow label="Bio">
